@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>물질 강화 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0917;
+    --ink-2:#120f26;
+    --surface:rgba(255,255,255,.045);
+    --surface-strong:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.09);
+    --text:#f4f2fb;
+    --text-dim:#a49dc4;
+    --text-faint:#6f688e;
+    --teal:#43e0bd;
+    --violet:#8f74f7;
+    --gold:#ffb35e;
+    --coral:#ff6a63;
+    --good:#5fe0a8;
+    --font-kr:'Noto Sans KR', sans-serif;
+    --font-dp:'Outfit', 'Noto Sans KR', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--ink);
+    background-image:
+      radial-gradient(700px 480px at 8% -8%, rgba(67,224,189,.16), transparent 60%),
+      radial-gradient(760px 520px at 96% 6%, rgba(143,116,247,.16), transparent 58%),
+      radial-gradient(640px 460px at 50% 105%, rgba(255,179,94,.10), transparent 60%);
+    color:var(--text);
+    font-family:var(--font-kr);
+    min-height:100vh;
+    padding:36px 20px 60px;
+  }
+  .stage{max-width:1180px; margin:0 auto;}
+
+  /* ---------- header ---------- */
+  .top{
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    flex-wrap:wrap; margin-bottom:24px;
+  }
+  .brand-block h1{
+    font-family:var(--font-dp); font-size:26px; font-weight:800; margin:0 0 6px;
+    background:linear-gradient(100deg, var(--teal), var(--violet) 60%, var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    letter-spacing:-.2px;
+  }
+  .brand-block p{ margin:0; font-size:13.5px; color:var(--text-dim); max-width:560px; line-height:1.5;}
+  .best-chip{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:10px 20px; text-align:center; backdrop-filter:blur(10px);
+  }
+  .best-chip .lbl{ font-size:11px; color:var(--text-faint); font-family:var(--font-dp); letter-spacing:.4px; text-transform:uppercase;}
+  .best-chip strong{ display:block; font-family:var(--font-dp); font-size:22px; font-weight:700;
+    background:linear-gradient(100deg,var(--gold),var(--coral)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  .chip-row{ display:flex; align-items:center; gap:10px; }
+  .timer-chip{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:10px 20px; text-align:center; backdrop-filter:blur(10px); min-width:96px;
+  }
+  .timer-chip .lbl{ font-size:11px; color:var(--text-faint); font-family:var(--font-dp); letter-spacing:.4px; text-transform:uppercase;}
+  .timer-chip strong{ display:block; font-family:var(--font-dp); font-size:22px; font-weight:700; color:var(--text); transition:color .2s;}
+  .timer-chip.urgent strong{ color:var(--coral); }
+  .timer-chip.urgent{ border-color:rgba(255,106,99,.5); }
+
+  /* ---------- fullscreen overlays ---------- */
+  .game-overlay{
+    position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
+    background:rgba(10,9,23,.9); backdrop-filter:blur(8px); padding:20px;
+  }
+  .overlay-card{
+    background:var(--surface-strong); border:1px solid var(--line); border-radius:24px;
+    padding:44px 38px; max-width:420px; width:100%; text-align:center;
+  }
+  .overlay-card .kicker{ font-family:var(--font-dp); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:10px;}
+  .overlay-card h2{
+    font-family:var(--font-dp); font-size:27px; font-weight:800; margin:0 0 14px; letter-spacing:-.3px;
+    background:linear-gradient(100deg,var(--teal),var(--violet) 60%,var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .overlay-card p{ color:var(--text-dim); font-size:14px; line-height:1.65; margin:0 0 26px; }
+  .overlay-card .result-level{ font-family:var(--font-dp); font-weight:800; font-size:44px; margin:6px 0 4px;
+    background:linear-gradient(100deg,var(--gold),var(--coral)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .overlay-card .result-name{ font-size:15px; color:var(--text); margin-bottom:6px; }
+  .overlay-card .result-badge{
+    display:inline-block; font-family:var(--font-dp); font-size:12.5px; font-weight:700; padding:6px 16px;
+    border-radius:20px; margin-bottom:22px;
+  }
+  .result-badge.win{ background:rgba(95,224,168,.15); color:var(--good); border:1px solid rgba(95,224,168,.4); }
+  .result-badge.lose{ background:rgba(160,152,196,.12); color:var(--text-dim); border:1px solid var(--line); }
+  .overlay-btn{
+    border:none; cursor:pointer; border-radius:14px; padding:16px 20px; width:100%;
+    font-family:var(--font-kr); font-weight:700; font-size:15px; color:#0a0917;
+    background:linear-gradient(120deg,var(--teal),var(--violet)); box-shadow:0 8px 22px rgba(143,116,247,.25);
+    transition:transform .12s ease;
+  }
+  .overlay-btn:hover{ transform:translateY(-2px); }
+  .hidden{ display:none !important; }
+
+  /* ---------- horizontal tier rail ---------- */
+  .rail-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    padding:20px 22px 16px; margin-bottom:18px; backdrop-filter:blur(10px);
+  }
+  .rail-title{ font-size:11px; color:var(--text-faint); font-family:var(--font-dp); letter-spacing:.6px; text-transform:uppercase; margin-bottom:14px;}
+  .rail{
+    display:flex; align-items:center; gap:0; overflow-x:auto; padding:6px 2px 10px;
+  }
+  .rail::-webkit-scrollbar{ height:5px; }
+  .rail::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  .rail-node{ display:flex; align-items:center; flex:0 0 auto; }
+  .rail-dot{
+    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-dp); font-size:11.5px; font-weight:700; color:var(--text-faint);
+    background:var(--ink-2); border:1.5px solid var(--line); flex:0 0 auto; transition:all .25s ease;
+  }
+  .rail-dot.done{ background:linear-gradient(135deg,var(--teal),var(--violet)); color:#0a0917; border-color:transparent; }
+  .rail-dot.current{
+    width:38px; height:38px; color:#0a0917; background:linear-gradient(135deg,var(--gold),var(--coral));
+    border-color:transparent; box-shadow:0 0 0 5px rgba(255,179,94,.16), 0 4px 16px rgba(255,106,99,.35);
+  }
+  .rail-line{ width:26px; height:2px; background:var(--line); flex:0 0 auto; }
+  .rail-line.done{ background:linear-gradient(90deg,var(--teal),var(--violet)); }
+
+  /* ---------- dashboard ---------- */
+  .dashboard{
+    display:grid; grid-template-columns:.9fr 1.1fr .85fr; gap:16px; margin-bottom:18px;
+  }
+  @media (max-width:900px){ .dashboard{grid-template-columns:1fr;} }
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:22px;
+    backdrop-filter:blur(10px);
+  }
+
+  /* visual column */
+  .visual-col{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; }
+  .tier-chip{
+    font-family:var(--font-dp); font-size:10.5px; letter-spacing:.8px; text-transform:uppercase;
+    color:var(--text-dim); border:1px solid var(--line); border-radius:20px; padding:4px 12px;
+  }
+  .flask-wrap{ position:relative; width:150px; height:180px; }
+  #flaskSvg{ filter:drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
+  .shake{ animation:shakeAnim .5s ease; }
+  @keyframes shakeAnim{
+    15%,85%{ transform:translateX(-3px);} 30%,70%{ transform:translateX(5px);} 50%{ transform:translateX(-6px);}
+  }
+  .pulse{ animation:pulseAnim .6s ease; }
+  @keyframes pulseAnim{ 0%{transform:scale(1);} 45%{transform:scale(1.09);} 100%{transform:scale(1);} }
+
+  .level-badge{
+    font-family:var(--font-dp); font-weight:800; font-size:15px; color:#0a0917;
+    background:linear-gradient(120deg,var(--teal),var(--violet)); padding:4px 14px; border-radius:20px;
+  }
+  .substance-name{ font-size:18px; font-weight:700; margin:2px 0 0; }
+  .substance-formula{ font-family:var(--font-dp); color:var(--text-dim); font-size:13px; letter-spacing:.3px; }
+
+  /* info column */
+  .info-col .fact-title{ font-size:10.5px; color:var(--teal); font-family:var(--font-dp); letter-spacing:.6px; text-transform:uppercase; margin-bottom:8px;}
+  .fact-card p{ margin:0 0 18px; font-size:13.5px; line-height:1.6; color:var(--text); }
+  .row-line{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .row-line .k{ font-size:12.5px; color:var(--text-dim); }
+  .row-line .v{ font-family:var(--font-dp); font-weight:700; font-size:13.5px; }
+  .v.good{ color:var(--good); }
+  .v.warn{ color:var(--gold); }
+  .v.danger{ color:var(--coral); }
+  .gauge{ width:100%; height:8px; border-radius:6px; background:var(--ink-2); overflow:hidden; margin:10px 0 4px;}
+  .gauge-fill{ height:100%; border-radius:6px; background:linear-gradient(90deg,var(--teal),var(--good)); transition:width .35s ease;}
+
+  /* action column */
+  .action-col{ display:flex; flex-direction:column; gap:12px; justify-content:center; }
+  .points-box{ text-align:center; margin-bottom:2px; }
+  .points-box .lbl{ font-size:11px; color:var(--text-faint); font-family:var(--font-dp); letter-spacing:.5px; text-transform:uppercase; }
+  .points-box .val{ font-family:var(--font-dp); font-size:26px; font-weight:800;
+    background:linear-gradient(100deg,var(--gold),var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+  .btn{
+    border:none; cursor:pointer; border-radius:14px; padding:15px 14px; width:100%;
+    font-family:var(--font-kr); font-weight:700; font-size:14.5px; color:#0a0917;
+    transition:transform .12s ease, filter .12s ease, box-shadow .12s ease;
+  }
+  .btn small{ display:block; font-family:var(--font-dp); font-weight:600; font-size:11.5px; margin-top:3px; opacity:.8;}
+  .btn:hover{ transform:translateY(-2px); }
+  .btn:active{ transform:translateY(0) scale(.98); }
+  .btn:disabled{ filter:grayscale(.5) brightness(.65); cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn.enhance{ background:linear-gradient(120deg,var(--teal),var(--violet)); box-shadow:0 8px 22px rgba(143,116,247,.25); }
+  .btn.sell{ background:linear-gradient(120deg,var(--gold),var(--coral)); box-shadow:0 8px 22px rgba(255,106,99,.2); }
+
+  /* ---------- log strip ---------- */
+  .log-card{ margin-bottom:18px; }
+  .log-title{ font-size:11px; color:var(--text-faint); font-family:var(--font-dp); letter-spacing:.6px; text-transform:uppercase; margin-bottom:12px;}
+  .log-row{ display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; }
+  .log-row::-webkit-scrollbar{ height:5px; }
+  .log-row::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  .log-chip{
+    flex:0 0 auto; font-size:12.5px; padding:9px 14px; border-radius:12px; white-space:nowrap;
+    background:var(--ink-2); border:1px solid var(--line); animation:chipIn .3s ease;
+  }
+  @keyframes chipIn{ from{ opacity:0; transform:translateX(-6px);} to{ opacity:1; transform:translateX(0);} }
+  .log-chip.ok{ color:var(--good); border-color:rgba(95,224,168,.4); }
+  .log-chip.fail{ color:var(--gold); border-color:rgba(255,179,94,.4); }
+  .log-chip.down{ color:var(--coral); border-color:rgba(255,106,99,.4); }
+  .log-chip.boom{ color:var(--coral); border-color:rgba(255,106,99,.55); font-weight:700; background:rgba(255,106,99,.08); }
+  .log-chip.sell{ color:var(--gold); border-color:rgba(255,179,94,.5); }
+
+  footer{ text-align:center; color:var(--text-faint); font-size:11.5px; font-family:var(--font-dp); }
+
+  /* explosion flash */
+  .explosion-overlay{
+    position:fixed; inset:0; pointer-events:none; z-index:50; opacity:0; transition:opacity .18s;
+    background:radial-gradient(circle at 50% 35%, rgba(255,106,99,.28), transparent 62%);
+  }
+  .explosion-overlay.show{ opacity:1; }
+  .particle{ position:fixed; z-index:51; border-radius:50%; pointer-events:none; filter:blur(.3px); }
+</style>
+</head>
+<body>
+
+<div class="explosion-overlay" id="explosionOverlay"></div>
+
+<div class="game-overlay" id="startOverlay">
+  <div class="overlay-card">
+    <div class="kicker">1분 제한 실험</div>
+    <h2>물질 강화 실험실</h2>
+    <p>시작 버튼을 누르면 1분 카운트다운이 시작돼요. 시간이 끝나는 순간 도달한 단계가 최종 기록이 됩니다. <b style="color:var(--text);">10단계 이상</b>부터 상품 대상이에요!</p>
+    <button class="overlay-btn" id="startBtn">실험 시작 (1:00)</button>
+  </div>
+</div>
+
+<div class="game-overlay hidden" id="endOverlay">
+  <div class="overlay-card">
+    <div class="kicker">시간 종료</div>
+    <h2>실험 결과</h2>
+    <div class="result-level" id="resultLevel">+0</div>
+    <div class="result-name" id="resultName">수소 (H)</div>
+    <span class="result-badge" id="resultBadge"></span>
+    <button class="overlay-btn" id="restartBtn">다시하기</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="top">
+    <div class="brand-block">
+      <h1>물질 강화 실험실</h1>
+      <p>초기 지원금으로 원하는 만큼 밀어붙이세요. 안전하게 팔아 현금화하거나, 계속 강화해서 더 큰 보상을 노려보세요.</p>
+    </div>
+    <div class="chip-row">
+      <div class="timer-chip" id="timerChip">
+        <div class="lbl">남은 시간</div>
+        <strong id="timerLabel">01:00</strong>
+      </div>
+      <div class="best-chip">
+        <div class="lbl">최고 기록</div>
+        <strong id="bestLevel">+0</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="rail-card">
+    <div class="rail-title">강화 단계</div>
+    <div class="rail" id="rail"></div>
+  </div>
+
+  <div class="dashboard">
+    <div class="card visual-col">
+      <div class="tier-chip" id="tierTag">TIER 1 · 기초 원소</div>
+      <div class="flask-wrap">
+        <svg id="flaskSvg" width="150" height="180" viewBox="0 0 150 180">
+          <defs>
+            <linearGradient id="liquidGrad" x1="0" y1="1" x2="0" y2="0">
+              <stop id="liquidStop1" offset="0%" stop-color="#43e0bd"/>
+              <stop id="liquidStop2" offset="100%" stop-color="#8f74f7"/>
+            </linearGradient>
+            <clipPath id="flaskClip">
+              <path d="M62 14 H88 V52 Q88 58 92 64 L120 148 C126 166 112 178 96 178 H54 C38 178 24 166 30 148 L58 64 Q62 58 62 52 Z"/>
+            </clipPath>
+          </defs>
+          <path d="M62 14 H88 V52 Q88 58 92 64 L120 148 C126 166 112 178 96 178 H54 C38 178 24 166 30 148 L58 64 Q62 58 62 52 Z"
+                fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.22)" stroke-width="2.5"/>
+          <rect id="liquidRect" x="24" y="128" width="102" height="52" fill="url(#liquidGrad)" clip-path="url(#flaskClip)">
+            <animate attributeName="y" values="128;123;128" dur="2.8s" repeatCount="indefinite"/>
+          </rect>
+          <circle cx="70" cy="160" r="3" fill="#ffffff5c" clip-path="url(#flaskClip)">
+            <animate attributeName="cy" values="168;90" dur="2.6s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values=".8;0" dur="2.6s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="86" cy="164" r="2.3" fill="#ffffff5c" clip-path="url(#flaskClip)">
+            <animate attributeName="cy" values="170;95" dur="2.1s" begin=".5s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values=".8;0" dur="2.1s" begin=".5s" repeatCount="indefinite"/>
+          </circle>
+          <rect x="58" y="8" width="34" height="8" rx="4" fill="rgba(255,255,255,.18)"/>
+        </svg>
+      </div>
+      <div class="level-badge" id="levelBadge">+0</div>
+      <div class="substance-name" id="substanceName">수소</div>
+      <div class="substance-formula" id="substanceFormula">H</div>
+    </div>
+
+    <div class="card info-col">
+      <div class="fact-title">Chem Note</div>
+      <div class="fact-card"><p id="factText">수소는 우주 질량의 약 75%를 차지하는, 우주에서 가장 흔한 원소예요.</p></div>
+
+      <div class="row-line"><span class="k">성공 확률</span><span class="v good" id="rateLabel">95%</span></div>
+      <div class="gauge"><div class="gauge-fill" id="rateFill" style="width:95%;"></div></div>
+
+      <div class="row-line" style="margin-top:14px;"><span class="k">다음 물질</span><span class="v" id="statNext">H₂O · 물</span></div>
+      <div class="row-line"><span class="k">실패 위험도</span><span class="v warn" id="statRisk">없음</span></div>
+      <div class="row-line"><span class="k">판매 시 획득</span><span class="v" id="statSellPreview">0 P</span></div>
+    </div>
+
+    <div class="card action-col">
+      <div class="points-box">
+        <div class="lbl">보유 포인트</div>
+        <div class="val" id="pointsLabel">100,000 P</div>
+      </div>
+      <button class="btn enhance" id="enhanceBtn">강화하기<small id="costLabel">비용 20 P</small></button>
+      <button class="btn sell" id="sellBtn">판매하기<small id="sellLabel">판매가 0 P</small></button>
+    </div>
+  </div>
+
+  <div class="card log-card">
+    <div class="log-title">실험 기록</div>
+    <div class="log-row" id="logList"></div>
+  </div>
+
+  <footer>화학 동아리용 · 실제 화학식/사실 기반 (마지막 단계는 가상의 미발견 물질) · 새로고침하면 초기화됩니다</footer>
+</div>
+
+<script>
+(function(){
+  const substances = [
+    {name:"수소", formula:"H", fact:"수소는 우주 질량의 약 75%를 차지하는, 우주에서 가장 흔한 원소예요. 양성자 1개와 전자 1개로 이루어진 가장 단순한 원자입니다.", tier:"TIER 1 · 기초 원소"},
+    {name:"물", formula:"H₂O", fact:"물 분자는 수소 결합 덕분에 비슷한 크기의 다른 분자보다 훨씬 높은 온도에서 끓어요. 그래서 상온에서 액체로 존재할 수 있습니다.", tier:"TIER 1 · 기초 화합물"},
+    {name:"염화나트륨 (소금)", formula:"NaCl", fact:"나트륨이 전자를 잃고 염소가 전자를 얻어 이온 결합을 이루는 대표적인 이온 화합물이에요.", tier:"TIER 1 · 이온 결합"},
+    {name:"이산화탄소", formula:"CO₂", fact:"식물의 광합성 원료이자 대표적인 온실가스예요. 드라이아이스는 이산화탄소가 얼어 고체가 된 형태입니다.", tier:"TIER 2 · 소분자"},
+    {name:"에탄올", formula:"C₂H₅OH", fact:"당분이 효모에 의해 발효되며 만들어지는 알코올이에요. 소독용, 연료용으로도 널리 쓰입니다.", tier:"TIER 2 · 유기 분자"},
+    {name:"포도당", formula:"C₆H₁₂O₆", fact:"세포가 에너지를 얻기 위해 분해하는 가장 기본적인 당이에요. 광합성의 최종 산물이기도 합니다.", tier:"TIER 2 · 생체 분자"},
+    {name:"카페인", formula:"C₈H₁₀N₄O₂", fact:"뇌의 아데노신 수용체를 차단해서 졸음을 억제하는 각성 효과를 내는 알칼로이드예요.", tier:"TIER 3 · 정밀 유기화합물"},
+    {name:"아스피린", formula:"C₉H₈O₄", fact:"버드나무 껍질 성분을 개량해 만든, 인류 최초의 대량생산 합성 의약품 중 하나예요.", tier:"TIER 3 · 합성 의약품"},
+    {name:"풀러렌 (버키볼)", formula:"C₆₀", fact:"탄소 원자 60개가 축구공 모양으로 배열된 분자예요. 발견자들은 1996년 노벨화학상을 받았습니다.", tier:"TIER 3 · 나노 탄소"},
+    {name:"그래핀", formula:"C (단일층)", fact:"탄소 원자 한 층으로 이루어진 2차원 물질로, 강철보다 강하면서도 전기 전도성이 매우 뛰어나요.", tier:"TIER 4 · 나노소재"},
+    {name:"탄소나노튜브", formula:"CNT", fact:"그래핀을 원통 모양으로 말아놓은 구조로, 무게 대비 강도가 강철의 수십 배에 달해요.", tier:"TIER 4 · 나노소재"},
+    {name:"DNA 이중나선", formula:"C,H,O,N,P 고분자", fact:"당-인산 골격과 염기쌍이 이루는 이중나선 구조로, 생명체의 유전 정보를 저장하는 고분자예요.", tier:"TIER 4 · 생체 고분자"},
+    {name:"이트륨바륨구리산화물", formula:"YBa₂Cu₃O₇", fact:"액체 질소 온도(약 -196℃)에서도 전기 저항이 0이 되는, 최초로 발견된 고온초전도체 중 하나예요.", tier:"TIER 5 · 초전도체"},
+    {name:"페로브스카이트", formula:"CaTiO₃ 구조", fact:"저렴하면서도 효율이 빠르게 향상되고 있는, 차세대 태양전지로 주목받는 결정 구조예요.", tier:"TIER 5 · 차세대 소재"},
+    {name:"미확인 물질 X", formula:"RTSC (가상)", fact:"상온·상압 초전도체는 아직 과학적으로 확립되지 않은 이론상의 물질이에요. 실제로 만들어진다면 노벨상급 발견이 될 거예요.", tier:"TIER 6 · 이론상 물질"},
+    {name:"언운에늄 (전설)", formula:"Uue · 원소번호 119", fact:"주기율표 8주기의 첫 원소로 예측되지만, 2026년 현재까지 실제로 합성/발견되지 않은 가상의 원소예요.", tier:"LEGENDARY · 미발견 원소"},
+  ];
+
+  const rates = [0.95,0.90,0.85,0.80,0.72,0.65,0.58,0.50,0.42,0.35,0.28,0.22,0.16,0.11,0.07];
+
+  // 판매가는 각 단계까지의 강화 성공률을 기반으로 기하급수적으로 계산됨
+  // (성공률이 낮을수록, 즉 희귀할수록 가치가 exponential하게 커짐)
+  const SELL_BASE = 1300;
+  function buildSellValues(){
+    const arr = [0];
+    let rarity = 1;
+    for(let i=0;i<rates.length;i++){
+      rarity = rarity / rates[i];   // 각 단계 성공률의 역수를 누적 곱 → 기하급수적 증가
+      arr.push(Math.round(SELL_BASE * rarity));
+    }
+    return arr;
+  }
+  const sellValues = buildSellValues();
+
+  const STARTING_POINTS = 100000;
+  let level = 0;
+  let points = STARTING_POINTS;
+  let best = 0;
+
+  const $ = id => document.getElementById(id);
+  const els = {
+    tierTag:$('tierTag'), levelBadge:$('levelBadge'), substanceName:$('substanceName'),
+    substanceFormula:$('substanceFormula'), rateLabel:$('rateLabel'), rateFill:$('rateFill'),
+    enhanceBtn:$('enhanceBtn'), costLabel:$('costLabel'), pointsLabel:$('pointsLabel'),
+    sellBtn:$('sellBtn'), sellLabel:$('sellLabel'), statNext:$('statNext'), statRisk:$('statRisk'),
+    statSellPreview:$('statSellPreview'), factText:$('factText'), logList:$('logList'),
+    bestLevel:$('bestLevel'), flaskSvg:$('flaskSvg'), rail:$('rail'),
+    liquidStop1:$('liquidStop1'), liquidStop2:$('liquidStop2'), explosionOverlay:$('explosionOverlay'),
+    timerLabel:$('timerLabel'), timerChip:$('timerChip'), startOverlay:$('startOverlay'),
+    endOverlay:$('endOverlay'), startBtn:$('startBtn'), restartBtn:$('restartBtn'),
+    resultLevel:$('resultLevel'), resultName:$('resultName'), resultBadge:$('resultBadge')
+  };
+
+  const tierGradients = [
+    ["#43e0bd","#8f74f7"],["#43e0bd","#8f74f7"],["#43e0bd","#8f74f7"],
+    ["#43d0e0","#7bd8c8"],["#43d0e0","#7bd8c8"],["#43d0e0","#7bd8c8"],
+    ["#ffcf6b","#ff9f5e"],["#ffcf6b","#ff9f5e"],["#ffcf6b","#ff9f5e"],
+    ["#8f74f7","#c79bff"],["#8f74f7","#c79bff"],["#8f74f7","#c79bff"],
+    ["#ff8fae","#ffb3c8"],["#ff8fae","#ffb3c8"],
+    ["#ff6a63","#ffb35e"],["#8f74f7","#43e0bd"]
+  ];
+
+  function costFor(lv){ return Math.round(20 * Math.pow(lv+1, 1.5)); }
+  function riskLabel(lv){
+    if(lv < 4) return "없음";
+    if(lv < 8) return "낮음";
+    if(lv < 12) return "높음";
+    return "매우 높음";
+  }
+  function riskClass(lv){
+    if(lv < 4) return "good";
+    if(lv < 8) return "warn";
+    return "danger";
+  }
+  function fmtNum(n){ return Math.floor(n).toLocaleString('ko-KR'); }
+
+  function buildRail(){
+    els.rail.innerHTML = "";
+    for(let i=0;i<substances.length;i++){
+      const node = document.createElement('div');
+      node.className = "rail-node";
+      const dot = document.createElement('div');
+      dot.className = "rail-dot" + (i < level ? " done" : "") + (i === level ? " current" : "");
+      dot.textContent = i;
+      node.appendChild(dot);
+      if(i < substances.length-1){
+        const line = document.createElement('div');
+        line.className = "rail-line" + (i < level ? " done" : "");
+        node.appendChild(line);
+      }
+      els.rail.appendChild(node);
+    }
+  }
+
+  function render(){
+    const s = substances[level];
+    els.tierTag.textContent = s.tier;
+    els.levelBadge.textContent = "+"+level;
+    els.substanceName.textContent = s.name;
+    els.substanceFormula.textContent = s.formula;
+    els.factText.textContent = s.fact;
+    const grad = tierGradients[level];
+    els.liquidStop1.setAttribute('stop-color', grad[0]);
+    els.liquidStop2.setAttribute('stop-color', grad[1]);
+
+    const rc = riskClass(level);
+    els.statRisk.textContent = riskLabel(level);
+    els.statRisk.className = "v " + rc;
+
+    els.statSellPreview.textContent = fmtNum(sellValues[level]) + " P";
+    els.sellLabel.textContent = "판매가 " + fmtNum(sellValues[level]) + " P";
+    els.sellBtn.disabled = level === 0;
+
+    if(level >= 15){
+      els.statNext.textContent = "최고 단계 도달!";
+      els.rateLabel.textContent = "-";
+      els.rateFill.style.width = "0%";
+      els.costLabel.textContent = "최고 단계";
+      els.enhanceBtn.disabled = true;
+    } else {
+      const next = substances[level+1];
+      els.statNext.textContent = next.formula + " · " + next.name;
+      const rate = rates[level];
+      els.rateLabel.textContent = Math.round(rate*100)+"%";
+      els.rateFill.style.width = Math.round(rate*100)+"%";
+      const cost = costFor(level);
+      els.costLabel.textContent = "비용 "+fmtNum(cost)+" P";
+      els.enhanceBtn.disabled = points < cost;
+    }
+    els.pointsLabel.textContent = fmtNum(points)+" P";
+    els.bestLevel.textContent = "+"+best;
+    buildRail();
+  }
+
+  function addLog(text, cls){
+    const chip = document.createElement('div');
+    chip.className = "log-chip "+cls;
+    chip.textContent = text;
+    els.logList.appendChild(chip);
+    els.logList.scrollLeft = els.logList.scrollWidth;
+    while(els.logList.children.length > 40){ els.logList.removeChild(els.logList.firstChild); }
+  }
+
+  function spawnParticles(n, colors){
+    const rect = els.flaskSvg.getBoundingClientRect();
+    const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    for(let i=0;i<n;i++){
+      const p = document.createElement('div');
+      p.className = "particle";
+      const size = 4 + Math.random()*7;
+      const color = colors[Math.floor(Math.random()*colors.length)];
+      p.style.width = size+"px"; p.style.height = size+"px";
+      p.style.left = cx+"px"; p.style.top = cy+"px";
+      p.style.background = color;
+      p.style.boxShadow = "0 0 10px "+color;
+      document.body.appendChild(p);
+      const angle = Math.random()*Math.PI*2;
+      const dist = 50 + Math.random()*150;
+      const dx = Math.cos(angle)*dist, dy = Math.sin(angle)*dist - 25;
+      const dur = 500 + Math.random()*450;
+      p.animate([
+        {transform:'translate(0,0) scale(1)', opacity:1},
+        {transform:`translate(${dx}px, ${dy}px) scale(0.2)`, opacity:0}
+      ], {duration:dur, easing:'cubic-bezier(.2,.7,.3,1)'});
+      setTimeout(()=>p.remove(), dur+50);
+    }
+  }
+
+  function flashExplosion(){
+    els.explosionOverlay.classList.add('show');
+    setTimeout(()=>els.explosionOverlay.classList.remove('show'), 260);
+  }
+  function doShake(){
+    els.flaskSvg.parentElement.classList.remove('shake');
+    void els.flaskSvg.parentElement.offsetWidth;
+    els.flaskSvg.parentElement.classList.add('shake');
+  }
+  function doPulse(){
+    els.flaskSvg.parentElement.classList.remove('pulse');
+    void els.flaskSvg.parentElement.offsetWidth;
+    els.flaskSvg.parentElement.classList.add('pulse');
+  }
+
+  function attempt(){
+    if(!gameStarted || gameOver) return;
+    if(level >= 15) return;
+    const cost = costFor(level);
+    if(points < cost) return;
+    points -= cost;
+
+    const rate = rates[level];
+    const roll = Math.random();
+    const nextS = substances[level+1];
+
+    if(roll < rate){
+      level += 1;
+      if(level > best) best = level;
+      doPulse();
+      spawnParticles(16, ["#43e0bd","#8f74f7","#ffcf6b"]);
+      addLog("성공! "+nextS.formula+" ("+nextS.name+")로 강화 → +"+level, "ok");
+    } else {
+      let outcome;
+      const r = Math.random();
+      if(level < 4){ outcome = 'stay'; }
+      else if(level < 8){ outcome = r < 0.30 ? 'down1' : 'stay'; }
+      else if(level < 12){
+        if(r < 0.15) outcome = 'boom';
+        else if(r < 0.50) outcome = 'down1';
+        else outcome = 'stay';
+      } else {
+        if(r < 0.25) outcome = 'boom';
+        else if(r < 0.60) outcome = 'down2';
+        else if(r < 0.95) outcome = 'down1';
+        else outcome = 'stay';
+      }
+
+      if(outcome === 'stay'){
+        doShake();
+        addLog("실패... 물질은 유지됨 (+"+level+")", "fail");
+      } else if(outcome === 'down1'){
+        level = Math.max(0, level-1);
+        doShake();
+        addLog("실패! 등급 하락 → +"+level, "down");
+      } else if(outcome === 'down2'){
+        level = Math.max(0, level-2);
+        doShake();
+        addLog("큰 실패! 2단계 하락 → +"+level, "down");
+      } else if(outcome === 'boom'){
+        level = 0;
+        flashExplosion();
+        spawnParticles(28, ["#ff6a63","#ffb35e"]);
+        addLog("폭발! 완전히 파괴되어 처음으로 (+0)", "boom");
+      }
+    }
+    render();
+  }
+
+  function sell(){
+    if(!gameStarted || gameOver) return;
+    if(level === 0) return;
+    const value = sellValues[level];
+    points += value;
+    addLog(substances[level].name+" 판매! +"+fmtNum(value)+" P 획득, 처음으로", "sell");
+    level = 0;
+    render();
+  }
+
+  els.enhanceBtn.addEventListener('click', attempt);
+  els.sellBtn.addEventListener('click', sell);
+
+  // ---------------- 1분 타이머 & 시작/종료 화면 ----------------
+  const GAME_SECONDS = 60;
+  let timeLeft = GAME_SECONDS;
+  let gameStarted = false;
+  let gameOver = false;
+  let timerHandle = null;
+
+  function formatTime(sec){
+    const m = Math.floor(sec/60);
+    const s = sec%60;
+    return String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+  }
+
+  function tickTimer(){
+    timeLeft -= 1;
+    els.timerLabel.textContent = formatTime(Math.max(0,timeLeft));
+    els.timerChip.classList.toggle('urgent', timeLeft <= 20);
+    if(timeLeft <= 0){
+      clearInterval(timerHandle);
+      endGame();
+    }
+  }
+
+  function startGame(){
+    gameStarted = true;
+    gameOver = false;
+    els.startOverlay.classList.add('hidden');
+    timerHandle = setInterval(tickTimer, 1000);
+  }
+
+  function endGame(){
+    gameOver = true;
+    els.enhanceBtn.disabled = true;
+    els.sellBtn.disabled = true;
+    const s = substances[level];
+    els.resultLevel.textContent = "+"+level;
+    els.resultName.textContent = s.formula+" · "+s.name;
+    if(level >= 10){
+      els.resultBadge.textContent = "🎁 상품 대상 (10단계 이상)";
+      els.resultBadge.className = "result-badge win";
+    } else {
+      els.resultBadge.textContent = "10단계 미만 · 상품 대상 아님";
+      els.resultBadge.className = "result-badge lose";
+    }
+    els.endOverlay.classList.remove('hidden');
+  }
+
+  els.startBtn.addEventListener('click', startGame);
+  els.restartBtn.addEventListener('click', ()=> location.reload());
+
+  addLog("초기 지원금 "+fmtNum(STARTING_POINTS)+" P 지급! 실험을 시작합니다.", "ok");
+  render();
+})();
+</script>
+</body>
+</html>
